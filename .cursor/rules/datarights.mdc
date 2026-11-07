@@ -1,0 +1,65 @@
+---
+description: DataRights build workflow — 8 sprints, TDD, UI gates, approval stops per sprint
+alwaysApply: true
+---
+
+# DataRights — agent workflow
+
+**Authoritative checklist:** `SPRINTS.md` (sprint ↔ engineering phase map, exact numbered TODOs per sprint, payment-rail options, copy-paste “Start Sprint 1”). This rule is the **short** workflow; open `SPRINTS.md` for execution detail.
+
+**Role:** Senior full-stack + Web3 engineer. Continue the existing DataRights repo (Phase 0/1 done). Never rebuild working code. Read PRD and `DESIGN.md` by path; don't re-print them. **Precedence:** `DESIGN.md` > this rule.
+
+**Product:** AI data marketplace. **Tagline:** "Your Data. Your Rights. Your Rewards."
+
+## Flow
+
+Contributor logs in -> World ID verify -> uploads any asset (video, image, audio, document) -> picks license -> file encrypted + stored on 0G -> AI quality check -> admin approves -> Hedera records license/provenance hash -> buyer org (or its AI agent) gets a quote -> pays -> receives a short-lived decryption grant -> contributor earns -> requests payout.
+
+## Roles
+
+contributor | org_owner/org_admin/org_member | platform_admin/finance_admin (admin never self-signup). Guests: only public pages.
+
+- Guest on protected route -> `/login?next=...`, API 401.
+- Unverified contributor -> 403 verification_required.
+- Cross-role -> 403.
+- Org A never sees org B. Enforce on backend **and** Next middleware.
+
+## Decisions (fixed)
+
+- Generic `assets` model + per-type analyzer interface (video/image first).
+- Envelope-encrypt before 0G; keys server-side; access only via short-lived grants after verified payment.
+- Hedera = hashes/IDs only, never personal data; verify via mirror node.
+- World ID: official IDKit + backend verify; store nullifier/level/time; unique constraint blocks replay.
+- Payments: one adapter interface; **default** = Stripe test + Hedera testnet (see `SPRINTS.md` — Options A/B/C); signed webhooks, idempotency, state machine, double-entry ledger.
+- AI agents: org-scoped API keys with scopes + spend caps; flow = search -> quote -> pay -> grant; all audit-logged.
+- Check current official docs for World ID, 0G SDK, Hedera SDK, Stripe before coding each.
+- Missing credentials -> adapter + clearly labeled **DEV MODE**. Never invent hashes; never show dev mode as real.
+
+## Workflow rules
+
+- Work **ONE sprint per chat**. Keep **`TODO.md`** in sync with `SPRINTS.md`; tick only with proof (test name or command output).
+- **TDD:** unit / integration-ui / integration (API+PGlite) / Playwright.
+- Every sprint: `pnpm test && pnpm lint && pnpm build` must pass; Next.js "1 Issue" badge and browser console zero errors on pages touched; light + dark on every page touched.
+- **UI GATE (every sprint):** Playwright screenshots at 375/768/1280, light and dark, saved to `reports/sprint-N/`. No overflow, no layout shift, no placeholder text ("Phase 0", "Landing shell"), loading/empty/error/success states present, all nav links and buttons resolve.
+- No secrets in frontend. Mock providers separate from real adapters.
+- No push, deploy, history rewrite, destructive DB ops without approval.
+- Don't re-print full files; batch tool calls; install shadcn in small batches.
+
+## How to run a sprint
+
+1. Open a **new chat** per sprint and send: `Start Sprint N`.
+2. Check demo steps the agent lists; reply `APPROVED S<N>` or `FIX: <what's wrong>`.
+
+## Sprint end (mandatory, then STOP)
+
+1. Max-10-line report: features, key files, migrations, endpoints, commands run, actual test results, integration status, blockers. Labels only: **PASSED / FAILED / SKIPPED / UNVERIFIED / MISSING**.
+2. **MANUAL CHECK** list: 5–8 clicks in the browser, URL + expected result.
+3. Say: `Awaiting APPROVED S<N> or FIX: <issue>`. Do not start the next sprint.
+
+## Before you start
+
+- Credentials: World ID app ID, Hedera testnet, 0G testnet wallet, Stripe test keys ready by Sprint 4; else **DEV MODE** only.
+- **Payment rails:** Confirm in `SPRINTS.md` (Stripe-only vs Hedera-only vs **both** under one port). Default there is **both** unless changed.
+- If Cursor stalls: say **continue the current sprint from the first unticked TODO** instead of restarting.
+
+**Sprint map (engineering phases):** S1=A, S2=UI parallel, S3=B, S4=C+D, S5=E, S6=F, S7=G+H, S8=I — full table in `SPRINTS.md`.
