@@ -4,6 +4,7 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 
 import { authContextPlugin } from "./plugins/auth-context.js";
+import { securityHeadersPlugin } from "./plugins/security-headers.js";
 import { assetServicePlugin } from "./plugins/assets.js";
 import { configPlugin } from "./plugins/config.js";
 import { dbPlugin } from "./plugins/db.js";
@@ -23,6 +24,7 @@ import { marketplaceRoutes } from "./routes/marketplace.js";
 import { organizationRoutes } from "./routes/organizations.js";
 import { paymentRoutes } from "./routes/payments.js";
 import { quoteRoutes } from "./routes/quotes.js";
+import { publicStatusRoutes } from "./routes/public-status.js";
 import { worldIdRoutes } from "./routes/world-id.js";
 
 export type BuildAppOptions = {
@@ -52,6 +54,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
     },
   });
   await app.register(cookie);
+  await app.register(securityHeadersPlugin);
 
   // Encrypted chunk uploads are raw bytes; never parsed as JSON.
   app.addContentTypeParser(
@@ -74,6 +77,7 @@ export async function buildApp(opts: BuildAppOptions = {}) {
 
   await app.register(healthRoutes);
   await app.register(async (instance) => {
+    await instance.register(publicStatusRoutes, { prefix: "/v1" });
     await instance.register(authRoutes, { prefix: "/v1" });
     await instance.register(meRoutes, { prefix: "/v1" });
     await instance.register(worldIdRoutes, { prefix: "/v1" });

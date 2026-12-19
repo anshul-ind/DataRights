@@ -15,9 +15,8 @@ import {
 } from "@datarights/database";
 
 import { requirePlatformAdmin } from "../plugins/auth-context.js";
+import { buildIntegrationStatus } from "../services/integration-status.js";
 import { isHederaHcsConfigured } from "../services/hedera-hcs.js";
-import { isHederaPaymentConfigured } from "../services/hedera-payment-config.js";
-import { getPaymentProviderMode } from "../services/payment-config.js";
 
 function countOf(rows: Array<{ count: number }> | undefined) {
   return rows?.[0]?.count ?? 0;
@@ -145,27 +144,14 @@ export async function adminRoutes(app: FastifyInstance) {
       return;
     }
 
-    const storage = app.config.STORAGE_PROVIDER ?? "local";
-    const paymentMode = getPaymentProviderMode(app.config);
-
+    const base = buildIntegrationStatus(app.config);
     return reply.send({
-      storage: { provider: storage, status: "ok" },
-      payments: {
-        provider: paymentMode,
-        hederaTreasuryConfigured: isHederaPaymentConfigured(app.config),
-        stripeConfigured: Boolean(app.config.STRIPE_SECRET_KEY?.trim()),
-      },
+      ...base,
       hedera: {
-        hcsConfigured: isHederaHcsConfigured(app.config),
-        network: app.config.HEDERA_NETWORK,
-        topicId: app.config.HEDERA_TOPIC_ID ?? null,
-        label: isHederaHcsConfigured(app.config)
-          ? null
-          : "Not recorded (not configured)",
-      },
-      worldId: {
-        simulate: app.config.WORLD_ID_SIMULATE_VERIFY,
-        appIdConfigured: Boolean(app.config.WORLD_ID_APP_ID?.trim()),
+        ...base.hedera,
+        topicId: isHederaHcsConfigured(app.config)
+          ? (app.config.HEDERA_TOPIC_ID?.trim() ?? null)
+          : null,
       },
     });
   });
